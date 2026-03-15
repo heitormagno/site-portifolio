@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html class="dark scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Heitor Magno | Vintage Analogue Studio</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&amp;family=Bebas+Neue&amp;family=Special+Elite&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#d4a373",
+                        "studio-dark": "#1a1815",
+                        "studio-panel": "#2c2824",
+                        "studio-label": "#e9edc9",
+                        "accent-red": "#bc4749",
+                        "vintage-paper": "#faedcd"
+                    },
+                    fontFamily: {
+                        "display": ["Bebas Neue", "sans-serif"],
+                        "mono": ["Courier Prime", "monospace"],
+                        "handwritten": ["Special Elite", "serif"]
+                    },
+                },
+            },
+        }
+    </script>
+<style type="text/tailwindcss">
+        @layer utilities {
+            .distressed-texture {
+                background-image: url("https://www.transparenttextures.com/patterns/stardust.png");
+            }
+            .paper-grain {
+                background-image: url("https://www.transparenttextures.com/patterns/felt.png");
+            }
+            .wood-panel {
+                background-color: #2c2824;
+                background-image: url("https://www.transparenttextures.com/patterns/dark-wood.png");
+            }
+        }
+        .polaroid {
+            background: white;
+            padding: 1rem 1rem 3rem 1rem;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.4);
+            transform: rotate(-1deg);
+        }
+        .tape-label {
+            background: #fdf0d5;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            color: #333;
+            font-family: 'Special Elite', serif;
+            padding: 2px 8px;
+            border-left: 2px solid #bc4749;
+        }
+        .knob {
+            width: 32px;
+            height: 32px;
+            background: radial-gradient(circle at center, #444 0%, #222 100%);
+            border-radius: 50%;
+            border: 2px solid #555;
+            position: relative;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+        }
+        .knob:hover {
+            transform: scale(1.1) rotate(25deg) !important;
+            border-color: #d4a373;
+        }
+        .knob::after {
+            content: '';
+            position: absolute;
+            top: 4px;
+            left: 50%;
+            width: 2px;
+            height: 8px;
+            background: #primary;
+            transform: translateX(-50%);
+        }
+        .vu-meter {
+            height: 40px;
+            background: #e9edc9;
+            border: 2px solid #333;
+            position: relative;
+            overflow: hidden;
+        }
+        .vu-needle {
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            width: 1px;
+            height: 45px;
+            background: #bc4749;
+            transform-origin: bottom center;
+            transform: rotate(15deg);
+            transition: transform 0.1s ease-out;
+        }
+
+        .vu-needle.active-1 { animation: vu-wiggle-1 0.4s ease-in-out infinite alternate; }
+        .vu-needle.active-2 { animation: vu-wiggle-2 0.5s ease-in-out infinite alternate; }
+        .vu-needle.active-3 { animation: vu-wiggle-3 0.3s ease-in-out infinite alternate; }
+
+        @keyframes vu-wiggle-1 { 0% { transform: rotate(-5deg); } 100% { transform: rotate(35deg); } }
+        @keyframes vu-wiggle-2 { 0% { transform: rotate(-25deg); } 100% { transform: rotate(10deg); } }
+        @keyframes vu-wiggle-3 { 0% { transform: rotate(15deg); } 100% { transform: rotate(50deg); } }
+
+        .observe-me {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .observe-me.in-view {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .delay-100 { transition-delay: 100ms; }
+        .delay-200 { transition-delay: 200ms; }
+        .delay-300 { transition-delay: 300ms; }
+
+        /* Estilos do Modal de Vídeo */
+        .video-modal {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(10px);
+            visibility: hidden;
+        }
+        .video-modal.active {
+            opacity: 1;
+            pointer-events: auto;
+            visibility: visible;
+        }
+        .video-container {
+            transform: scale(0.95);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .video-modal.active .video-container {
+            transform: scale(1);
+        }
+    </style>
+</head>
+<body class="bg-studio-dark text-slate-300 font-mono distressed-texture selection:bg-primary/30">
+<div class="relative min-h-screen flex flex-col">
+<header class="fixed top-0 w-full z-50 px-6 py-4">
+<nav class="max-w-7xl mx-auto wood-panel border-b-4 border-studio-panel/50 rounded-lg px-8 py-4 flex items-center justify-between shadow-2xl">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full wood-panel border-2 border-primary/30 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-2xl">settings_input_component</span>
+</div>
+<span class="font-display text-3xl tracking-wider text-primary">HEITOR MAGNO</span>
+</div>
+<div class="hidden md:flex items-center gap-10">
+<a class="text-xs uppercase font-bold tracking-[0.2em] hover:text-primary transition-colors flex items-center gap-2" href="#hero">
+<span class="w-2 h-2 rounded-full bg-accent-red"></span> LINE 01
+                    </a>
+<a class="text-xs uppercase font-bold tracking-[0.2em] hover:text-primary transition-colors flex items-center gap-2" href="#projects">
+<span class="w-2 h-2 rounded-full bg-primary"></span> LINE 02
+                    </a>
+<a class="text-xs uppercase font-bold tracking-[0.2em] hover:text-primary transition-colors flex items-center gap-2" href="#music">
+<span class="w-2 h-2 rounded-full bg-primary"></span> LINE 03
+                    </a>
+<div class="flex gap-2 bg-black/40 p-2 rounded border border-white/5">
+<div class="w-3 h-3 rounded-full bg-accent-red animate-pulse"></div>
+<div class="w-3 h-3 rounded-full bg-primary/20"></div>
+<div class="w-3 h-3 rounded-full bg-primary/20"></div>
+</div>
+</div>
+</nav>
+</header>
+<section class="relative min-h-screen flex items-center pt-24 px-6 overflow-hidden" id="hero">
+<div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10"></div>
+<div class="relative z-10 max-w-7xl mx-auto w-full grid lg:grid-cols-12 gap-12 items-center">
+<div class="lg:col-span-7 flex flex-col gap-8">
+<div class="tape-label w-fit rotate-[-1deg] text-lg font-bold observe-me">
+                        SESSION_LOG: 2024_WINTER
+                    </div>
+<div class="space-y-2 observe-me delay-100">
+<h1 class="text-6xl md:text-8xl font-display leading-none text-white tracking-tighter">
+                            HEITOR MAGNO <br/>
+<span class="text-primary opacity-90">TELES OLIVEIRA</span>
+</h1>
+<p class="text-2xl font-handwritten text-vintage-paper/70 italic">
+                            Capturing the essence of sound in its purest form.
+                        </p>
+</div>
+<div class="p-6 wood-panel border border-white/10 rounded-xl shadow-inner relative overflow-hidden observe-me delay-200">
+<div class="absolute top-0 right-0 p-2 opacity-20">
+<span class="material-symbols-outlined text-4xl">mic_external_on</span>
+</div>
+<p class="text-lg leading-relaxed text-slate-400 font-mono">
+                            &gt; Music Production and Technology student at EPI. <br/>
+                            &gt; Specialized in Live Sound Architecture. <br/>
+                            &gt; Crafting creative audio experiences for stage and studio.
+                        </p>
+</div>
+<div class="flex flex-wrap gap-6 items-center observe-me delay-300">
+<button class="bg-accent-red text-white px-10 py-4 font-display text-2xl tracking-widest hover:brightness-110 transition-all border-b-4 border-black/30 active:translate-y-1 active:border-b-0">
+                            START REEL
+                        </button>
+<div class="flex items-center gap-4 text-xs font-bold tracking-widest text-slate-500">
+<span class="knob"></span>
+                            GAIN STAGE
+                        </div>
+</div>
+</div>
+<div class="lg:col-span-5 relative flex justify-center observe-me delay-200">
+<div class="polaroid group">
+<div class="relative aspect-[4/5] w-full max-w-sm overflow-hidden bg-slate-200">
+<img alt="Heitor Magno - Bass" class="w-full h-full object-cover contrast-110 brightness-95" src="hero-image.jpeg"/>
+<div class="absolute inset-0 bg-black/10 pointer-events-none"></div>
+</div>
+<div class="pt-6 font-handwritten text-xl text-black/80 text-center">
+                            Heitor_Studio_Session_01
+                        </div>
+</div>
+<div class="absolute -bottom-10 -right-4 flex flex-col gap-4">
+<div class="w-16 h-16 rounded-full border-4 border-studio-panel bg-primary/20 flex items-center justify-center animate-[spin_8s_linear_infinite]">
+<div class="w-12 h-12 rounded-full border-2 border-studio-panel/50 flex items-center justify-center">
+<div class="w-1 h-8 bg-studio-panel absolute rotate-0"></div>
+<div class="w-1 h-8 bg-studio-panel absolute rotate-90"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 px-6 wood-panel relative" id="projects">
+<div class="absolute inset-0 bg-black/30 pointer-events-none"></div>
+<div class="max-w-7xl mx-auto relative z-10">
+<div class="mb-16 border-l-8 border-accent-red pl-8">
+<h3 class="text-5xl font-display text-white mt-2 uppercase">EXPERIÊNCIA PROFISSIONAL</h3>
+</div>
+<div class="grid md:grid-cols-3 gap-12">
+<div class="group relative bg-[#3a3530] p-4 border-2 border-white/5 rounded shadow-2xl transition-transform hover:-translate-y-4 observe-me">
+<div class="relative aspect-video overflow-hidden rounded-sm mb-6 border border-black/40 cursor-pointer group/video" onclick="openVideoModal('eqQ_skNcpEo')">
+<img class="w-full h-full object-cover contrast-110 brightness-95 transition-transform duration-700 group-hover/video:scale-110" src="./assets/dame_musica_cover.jpeg"/>
+<div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/video:opacity-100 transition-opacity duration-300 backdrop-blur-sm">
+    <div class="w-16 h-16 rounded-full border-2 border-primary flex items-center justify-center bg-black/50 text-white pl-1 shadow-[0_0_15px_rgba(212,163,115,0.5)]">
+        <span class="material-symbols-outlined text-4xl">play_arrow</span>
+    </div>
+</div>
+</div>
+<div class="tape-label mb-4">REEL_001 // SANTA_CASA</div>
+<h4 class="font-display text-2xl text-white mb-2">Dá-me Música</h4>
+<p class="text-sm font-mono text-slate-400">Projeto colaborativo com a Santa Casa da Misericórdia.</p>
+<div class="mt-6 pt-6 border-t border-white/10 flex justify-between items-center text-[10px] font-bold tracking-widest text-primary">
+<span>TYPE: MASTER_2TRK</span>
+<span class="text-accent-red">STEREO</span>
+</div>
+</div>
+<div class="group relative bg-[#3a3530] p-4 border-2 border-white/5 rounded shadow-2xl transition-transform hover:-translate-y-4 observe-me delay-100">
+<div class="relative aspect-video overflow-hidden rounded-sm mb-6 border border-black/40 cursor-pointer group/video" onclick="openVideoModal(['XwnkKw4VBws', 'ys9i_GXeQII', 'dy2qIiL5Agg'])">
+<img class="w-full h-full object-cover contrast-110 brightness-95 transition-transform duration-700 group-hover/video:scale-110" src="./assets/live_performance_cover.jpeg"/>
+<div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover/video:opacity-100 transition-opacity duration-300 backdrop-blur-sm">
+    <div class="w-16 h-16 rounded-full border-2 border-primary flex items-center justify-center bg-black/50 text-white pl-1 shadow-[0_0_15px_rgba(212,163,115,0.5)]">
+        <span class="material-symbols-outlined text-4xl">play_arrow</span>
+    </div>
+</div>
+<div class="absolute bottom-2 right-2 bg-black/80 text-primary text-[10px] font-bold px-2 py-1 rounded backdrop-blur border border-white/10 flex items-center gap-1">
+    <span class="material-symbols-outlined text-xs">playlist_play</span> 3 VIDEOS
+</div>
+</div>
+<div class="tape-label mb-4">REEL_002 // LIVE_COORD</div>
+<h4 class="font-display text-2xl text-white mb-2">Live Performance</h4>
+<p class="text-sm font-mono text-slate-400">Apresentações musicais ao vivo em eventos, explorando diferentes estilos e interação com o público.</p>
+<div class="mt-6 pt-6 border-t border-white/10 flex justify-between items-center text-[10px] font-bold tracking-widest text-primary">
+<span>TYPE: MULTITRACK</span>
+<span class="text-accent-red">ACTIVE</span>
+</div>
+</div>
+<div class="group relative bg-[#3a3530] p-4 border-2 border-white/5 rounded shadow-2xl transition-transform hover:-translate-y-4 observe-me delay-200">
+<div class="relative aspect-video overflow-hidden rounded-sm mb-6 border border-black/40">
+<img class="w-full h-full object-cover contrast-110 brightness-95" src="./assets/mesa_dj_cover.jpeg"/>
+</div>
+<div class="tape-label mb-4">REEL_003 // FOH_MIX</div>
+<h4 class="font-display text-2xl text-white mb-2">Técnico de som</h4>
+<p class="text-sm font-mono text-slate-400">técnico de som para múltiplos eventos</p>
+<div class="mt-6 pt-6 border-t border-white/10 flex justify-between items-center text-[10px] font-bold tracking-widest text-primary">
+<span>TYPE: STAGE_PATCH</span>
+<span class="text-accent-red">PATCHED</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section class="py-32 px-6 bg-studio-dark distressed-texture" id="music">
+<div class="max-w-7xl mx-auto">
+<div class="text-center mb-20 observe-me">
+<h2 class="font-display text-6xl text-white tracking-widest mb-4">QUAL SUA VIBE HOJE?</h2>
+<div class="flex justify-center items-center gap-4">
+<div class="h-px w-24 bg-primary/30"></div>
+<span class="text-primary uppercase font-bold text-xs tracking-[0.5em]">Selected Playback</span>
+<div class="h-px w-24 bg-primary/30"></div>
+</div>
+</div>
+<div class="relative group">
+<div id="vibeCarousel" class="flex overflow-x-auto snap-x snap-mandatory gap-0 border-x border-white/5 bg-studio-panel/30 observe-me delay-100 custom-scrollbar pb-2 scroll-smooth">
+<!-- Item 1: Boom Bap -->
+<div class="w-full md:w-1/2 lg:w-1/3 flex-none snap-start border-r border-white/10 p-8 flex flex-col gap-8 hover:bg-studio-panel/50 transition-colors">
+<div class="flex justify-between items-center">
+<div class="text-[10px] font-black bg-black px-2 py-1 text-primary">CH 01</div>
+<span class="material-symbols-outlined text-accent-red">fiber_manual_record</span>
+</div>
+<div class="vu-meter rounded">
+<div class="absolute inset-0 flex items-end px-2 pb-1 gap-1">
+<div class="w-full h-4/5 bg-black/5 flex flex-col justify-between">
+<div class="h-[1px] w-full bg-black/20"></div>
+<div class="h-[1px] w-full bg-black/20"></div>
+<div class="h-[1px] w-full bg-black/20"></div>
+</div>
+</div>
+<div class="vu-needle active-1"></div>
+<div class="absolute top-1 right-2 text-[8px] font-black text-black/40">VU</div>
+</div>
+<div class="aspect-square bg-black p-6 border border-white/5 shadow-inner flex items-center justify-center overflow-hidden">
+<img src="./assets/disco_dj.jpeg" class="w-full h-full object-cover rounded-full animate-[spin_10s_linear_infinite] opacity-90 border-[6px] border-[#222]"/>
+</div>
+<div class="space-y-1">
+<h4 class="font-display text-2xl text-white">Boom Bap</h4>
+<p class="text-xs text-primary font-bold">HIP-HOP</p>
+</div>
+<div class="mt-4">
+<iframe width="100%" height="120" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/heitor-oliveira-783160354/boom-bap-port-3&color=%23d4a373&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false"></iframe>
+</div>
+</div>
+<!-- Item 2: Jazz Port -->
+<div class="w-full md:w-1/2 lg:w-1/3 flex-none snap-start border-r border-white/10 p-8 flex flex-col gap-8 hover:bg-studio-panel/50 transition-colors">
+<div class="flex justify-between items-center">
+<div class="text-[10px] font-black bg-black px-2 py-1 text-primary">CH 02</div>
+<span class="material-symbols-outlined text-slate-600">fiber_manual_record</span>
+</div>
+<div class="vu-meter rounded">
+<div class="vu-needle active-2 -rotate-12"></div>
+<div class="absolute top-1 right-2 text-[8px] font-black text-black/40">VU</div>
+</div>
+<div class="aspect-square bg-black p-6 border border-white/5 shadow-inner flex items-center justify-center overflow-hidden">
+<img src="./assets/disco_dj.jpeg" class="w-full h-full object-cover rounded-full animate-[spin_10s_linear_infinite] opacity-90 border-[6px] border-[#222]"/>
+</div>
+<div class="space-y-1">
+<h4 class="font-display text-2xl text-white">Jazz Port</h4>
+<p class="text-xs text-primary font-bold">JAZZ</p>
+</div>
+<div class="mt-4">
+<iframe width="100%" height="120" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/heitor-oliveira-783160354/jaazz-port-4&color=%23d4a373&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false"></iframe>
+</div>
+</div>
+<!-- Item 3: Rock -->
+<div class="w-full md:w-1/2 lg:w-1/3 flex-none snap-start border-r border-white/10 p-8 flex flex-col gap-8 hover:bg-studio-panel/50 transition-colors">
+<div class="flex justify-between items-center">
+<div class="text-[10px] font-black bg-black px-2 py-1 text-primary">CH 03</div>
+<span class="material-symbols-outlined text-slate-600">fiber_manual_record</span>
+</div>
+<div class="vu-meter rounded">
+<div class="vu-needle active-3 rotate-45"></div>
+<div class="absolute top-1 right-2 text-[8px] font-black text-black/40">VU</div>
+</div>
+<div class="aspect-square bg-black p-6 border border-white/5 shadow-inner flex items-center justify-center overflow-hidden">
+<img src="./assets/disco_dj.jpeg" class="w-full h-full object-cover rounded-full animate-[spin_10s_linear_infinite] opacity-90 border-[6px] border-[#222]"/>
+</div>
+<div class="space-y-1">
+<h4 class="font-display text-2xl text-white">Rock</h4>
+<p class="text-xs text-primary font-bold">ROCK</p>
+</div>
+<div class="mt-4">
+<iframe width="100%" height="120" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/heitor-oliveira-783160354/rock-2&color=%23d4a373&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false"></iframe>
+</div>
+</div>
+<!-- Item 4: Waiting for U -->
+<div class="w-full md:w-1/2 lg:w-1/3 flex-none snap-start border-r border-white/10 p-8 flex flex-col gap-8 hover:bg-studio-panel/50 transition-colors">
+<div class="flex justify-between items-center">
+<div class="text-[10px] font-black bg-black px-2 py-1 text-primary">CH 04</div>
+<span class="material-symbols-outlined text-slate-600">fiber_manual_record</span>
+</div>
+<div class="vu-meter rounded">
+<div class="vu-needle active-2 -rotate-45"></div>
+<div class="absolute top-1 right-2 text-[8px] font-black text-black/40">VU</div>
+</div>
+<div class="aspect-square bg-black p-6 border border-white/5 shadow-inner flex items-center justify-center overflow-hidden">
+<img src="./assets/disco_dj.jpeg" class="w-full h-full object-cover rounded-full animate-[spin_10s_linear_infinite_reverse] opacity-90 border-[6px] border-[#222]"/>
+</div>
+<div class="space-y-1">
+<h4 class="font-display text-2xl text-white">Waiting for U</h4>
+<p class="text-xs text-primary font-bold">R&B / SOUL</p>
+</div>
+<div class="mt-4">
+<iframe width="100%" height="120" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/heitor-oliveira-783160354/waiting-for-u-5&color=%23d4a373&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false"></iframe>
+</div>
+</div>
+<!-- Item 5: New Jersey -->
+<div class="w-full md:w-1/2 lg:w-1/3 flex-none snap-start border-r border-white/10 p-8 flex flex-col gap-8 hover:bg-studio-panel/50 transition-colors">
+<div class="flex justify-between items-center">
+<div class="text-[10px] font-black bg-black px-2 py-1 text-primary">CH 05</div>
+<span class="material-symbols-outlined text-accent-red">fiber_manual_record</span>
+</div>
+<div class="vu-meter rounded">
+<div class="vu-needle active-3 rotate-12"></div>
+<div class="absolute top-1 right-2 text-[8px] font-black text-black/40">VU</div>
+</div>
+<div class="aspect-square bg-black p-6 border border-white/5 shadow-inner flex items-center justify-center overflow-hidden">
+<img src="./assets/disco_dj.jpeg" class="w-full h-full object-cover rounded-full animate-[spin_12s_linear_infinite] opacity-90 border-[6px] border-[#222]"/>
+</div>
+<div class="space-y-1">
+<h4 class="font-display text-2xl text-white">New Jersey</h4>
+<p class="text-xs text-primary font-bold">URBAN / BEAT</p>
+</div>
+<div class="mt-4">
+<iframe width="100%" height="120" scrolling="no" frameborder="no" allow="autoplay" src="https://w.soundcloud.com/player/?url=https%3A//soundcloud.com/heitor-oliveira-783160354/newjersey-1&color=%23d4a373&auto_play=false&hide_related=true&show_comments=false&show_user=false&show_reposts=false&show_teaser=false&visual=false"></iframe>
+</div>
+</div>
+</div>
+<!-- Navigation Arrows for Vibe Carousel -->
+<button onclick="scrollVibeCarousel(-1)" class="absolute -left-4 md:-left-8 top-[35%] text-white hover:text-primary transition-all p-4 rounded-full border border-white/20 bg-black/90 hover:bg-black opacity-100 z-[100] backdrop-blur-md shadow-2xl hover:scale-110">
+<span class="material-symbols-outlined text-3xl">chevron_left</span>
+</button>
+<button onclick="scrollVibeCarousel(1)" class="absolute -right-4 md:-right-8 top-[35%] text-white hover:text-primary transition-all p-4 rounded-full border border-white/20 bg-black/90 hover:bg-black opacity-100 z-[100] backdrop-blur-md shadow-2xl hover:scale-110">
+<span class="material-symbols-outlined text-3xl">chevron_right</span>
+</button>
+</div>
+</div>
+</section>
+<footer class="py-20 px-6 wood-panel border-t-8 border-black shadow-inner">
+<div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-12">
+<div class="flex items-center gap-4">
+<div class="w-10 h-10 border-2 border-primary rotate-45 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary -rotate-45">graphic_eq</span>
+</div>
+<div class="flex flex-col">
+<span class="font-display text-2xl tracking-widest text-white leading-none">HEITOR MAGNO</span>
+<span class="text-[10px] font-mono text-slate-500 uppercase">End of Session // Recording Stopped</span>
+</div>
+</div>
+<div class="flex flex-wrap justify-center gap-12 text-[11px] font-bold tracking-[0.2em]">
+<a class="hover:text-primary transition-colors flex items-center gap-2" href="#"><span class="w-1.5 h-1.5 bg-accent-red rounded-full"></span> INSTAGRAM</a>
+<a class="hover:text-primary transition-colors flex items-center gap-2" href="#"><span class="w-1.5 h-1.5 bg-accent-red rounded-full"></span> LINKEDIN</a>
+<a class="hover:text-primary transition-colors flex items-center gap-2" href="#"><span class="w-1.5 h-1.5 bg-accent-red rounded-full"></span> SOUNDCLOUD</a>
+<a class="hover:text-primary transition-colors flex items-center gap-2" href="#"><span class="w-1.5 h-1.5 bg-accent-red rounded-full"></span> EMAIL_MGT</a>
+</div>
+<div class="text-[10px] text-slate-600 font-mono text-center md:text-right">
+                    © 2024 ANALOGUE ARCHIVES<br/>
+                    DESIGNED FOR THE RAW SOUND
+                </div>
+</div>
+</footer>
+</div>
+
+<!-- Video Modal Overlay -->
+<div id="videoModal" class="video-modal fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 md:p-12">
+    <button onclick="closeVideoModal()" class="absolute top-6 right-6 text-white/50 hover:text-white transition-colors bg-black/50 p-2 rounded-full border border-white/10 z-[101]">
+        <span class="material-symbols-outlined text-3xl">close</span>
+    </button>
+    
+    <!-- Navigation Arrows -->
+    <button id="prevBtn" onclick="prevVideo(event)" class="absolute left-2 md:left-8 top-1/2 -translate-y-1/2 text-white/50 hover:text-primary transition-colors bg-black/50 p-2 md:p-4 rounded-full border border-white/10 z-[101] hidden hover:scale-110">
+        <span class="material-symbols-outlined text-3xl md:text-5xl">chevron_left</span>
+    </button>
+    
+    <button id="nextBtn" onclick="nextVideo(event)" class="absolute right-2 md:right-8 top-1/2 -translate-y-1/2 text-white/50 hover:text-primary transition-colors bg-black/50 p-2 md:p-4 rounded-full border border-white/10 z-[101] hidden hover:scale-110">
+        <span class="material-symbols-outlined text-3xl md:text-5xl">chevron_right</span>
+    </button>
+    
+    <!-- Video Container -->
+    <div class="video-container w-full max-w-5xl aspect-video bg-black shadow-2xl rounded-xl border border-white/10 overflow-hidden relative">
+        <iframe id="youtubePlayer" class="w-full h-full absolute inset-0" src="" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+    </div>
+    
+    <!-- Playlist Counter -->
+    <div id="playlistCounter" class="absolute bottom-6 left-1/2 -translate-x-1/2 text-primary text-sm font-mono tracking-widest bg-black/80 px-4 py-2 rounded-full border border-white/10 z-[101] hidden">
+        1 / 3
+    </div>
+</div>
+
+<script>
+    // Intersection Observer Animation Logic
+    document.addEventListener("DOMContentLoaded", () => {
+        const observerOptions = {
+            root: null,
+            rootMargin: "0px",
+            threshold: 0.15
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("in-view");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.observe-me').forEach(el => {
+            observer.observe(el);
+        });
+    });
+
+    // Video Modal Logic
+    const modal = document.getElementById('videoModal');
+    const player = document.getElementById('youtubePlayer');
+    const nextBtn = document.getElementById('nextBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const playlistCounter = document.getElementById('playlistCounter');
+
+    let currentPlaylist = [];
+    let currentIndex = 0;
+
+    function openVideoModal(videoData) {
+        // Verifica se é uma array (vários vídeos) ou string simples (um vídeo)
+        if (Array.isArray(videoData)) {
+            currentPlaylist = videoData;
+            currentIndex = 0;
+            updateArrowsVisibility();
+        } else {
+            currentPlaylist = [videoData];
+            currentIndex = 0;
+            nextBtn.classList.add('hidden');
+            prevBtn.classList.add('hidden');
+            playlistCounter.classList.add('hidden');
+        }
+
+        loadCurrentVideo();
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden'; 
+    }
+
+    function loadCurrentVideo() {
+        if(currentPlaylist.length === 0) return;
+        player.src = `https://www.youtube.com/embed/${currentPlaylist[currentIndex]}?autoplay=1`;
+        
+        if(currentPlaylist.length > 1) {
+            playlistCounter.innerText = `${currentIndex + 1} / ${currentPlaylist.length}`;
+            updateArrowsVisibility();
+        }
+    }
+
+    function nextVideo(e) {
+        if(e) e.stopPropagation(); // Evita fechar o modal
+        if (currentIndex < currentPlaylist.length - 1) {
+            currentIndex++;
+            loadCurrentVideo();
+        }
+    }
+
+    function prevVideo(e) {
+        if(e) e.stopPropagation(); // Evita fechar o modal
+        if (currentIndex > 0) {
+            currentIndex--;
+            loadCurrentVideo();
+        }
+    }
+
+    function updateArrowsVisibility() {
+        if (currentPlaylist.length <= 1) {
+            nextBtn.classList.add('hidden');
+            prevBtn.classList.add('hidden');
+            playlistCounter.classList.add('hidden');
+            return;
+        }
+
+        playlistCounter.classList.remove('hidden');
+
+        if (currentIndex === 0) {
+            prevBtn.classList.add('hidden');
+        } else {
+            prevBtn.classList.remove('hidden');
+        }
+
+        if (currentIndex === currentPlaylist.length - 1) {
+            nextBtn.classList.add('hidden');
+        } else {
+            nextBtn.classList.remove('hidden');
+        }
+    }
+
+    function closeVideoModal() {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+            player.src = ''; 
+            currentPlaylist = [];
+        }, 300);
+    }
+
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            closeVideoModal();
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            closeVideoModal();
+        }
+    });
+
+    // Vibe Carousel Logic
+    function scrollVibeCarousel(direction) {
+        const carousel = document.getElementById('vibeCarousel');
+        const scrollAmount = carousel.clientWidth / 1.5; // Scroll about two-thirds of the visible width
+        carousel.scrollBy({
+            left: direction * scrollAmount,
+            behavior: 'smooth'
+        });
+    }
+</script>
+</body></html>
